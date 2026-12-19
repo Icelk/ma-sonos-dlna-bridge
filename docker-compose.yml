@@ -1,0 +1,17 @@
+services:
+  ma-sonos-dlna-bridge:
+    build: .
+    container_name: ma-sonos-dlna-bridge
+    restart: unless-stopped
+    # SSDP multicast discovery (UDP 1900) and the OS-assigned renderer HTTP
+    # ports require host networking.
+    network_mode: host
+    environment:
+      MA_URL: http://192.168.1.10:8095   # set your Music Assistant URL
+      MA_TOKEN: ""                       # long-lived token: MA > Settings > Profile
+      NAME_TEMPLATE: "{name} (MA)"
+      INCLUDE_PLAYERS: ""
+      EXCLUDE_PLAYERS: ""
+      MIMIC_SONOS: "true"
+      # HOST: "192.168.1.20"             # optional: advertise this interface IP
+      LOG_LEVEL: info
