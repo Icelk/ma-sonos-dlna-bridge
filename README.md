@@ -1,5 +1,8 @@
 # Music Assistant Sonos/DLNA Bridge
 
+> I want to be transparent & say all of the code is written by AI, I have however tested
+> it & personally trust it enough to use it without isolation or other security measures.
+
 A standalone service that exposes every [Music Assistant](https://music-assistant.io/)
 player/group as a **Sonos-style UPnP device**, so DLNA controllers such as
 **Symfonium** can cast to Music Assistant and drive Music Assistant's sync groups
