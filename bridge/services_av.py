@@ -243,9 +243,19 @@ class AVTransportService(UpnpServerService):
         bridge = bridge_of(self)
         sink = bridge.sink()
         uri, metadata, duration = bridge.current()
-        position = fmt_time(
-            sink.current_position() if sink and uri and not bridge.starting() else 0
+        raw_position = sink.current_position() if sink and uri and not bridge.starting() else 0
+        _LOGGER.debug(
+            "%s: GetPositionInfo %.2fs (sink=%s raw=%s @ %s state=%s uri=%s starting=%s)",
+            bridge.name,
+            raw_position,
+            sink.position if sink else None,
+            sink.current_position() if sink else None,
+            sink.position_updated if sink else None,
+            sink.state if sink else None,
+            bool(uri),
+            bridge.starting(),
         )
+        position = fmt_time(raw_position)
         return {
             "Track": 1 if uri else 0,
             "TrackDuration": fmt_time(duration),

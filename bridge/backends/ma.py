@@ -84,6 +84,14 @@ class MaBackend(Backend):
             if not player.enabled or player.hide_in_ui or player.type in SKIP_TYPES:
                 continue
             media = player.current_media
+            # MA's Player.elapsed_time comes from the active output protocol and can be
+            # 0/None/lagging on some protocols (e.g. Sendspin/AirPlay) even while the
+            # queue/media has the real position. Prefer the media anchor when present.
+            position = player.elapsed_time
+            position_updated = player.elapsed_time_last_updated
+            if media is not None and media.elapsed_time is not None:
+                position = media.elapsed_time
+                position_updated = media.elapsed_time_last_updated
             sinks.append(
                 Sink(
                     id=player.player_id,
@@ -92,8 +100,8 @@ class MaBackend(Backend):
                     state=str(player.playback_state.value),
                     volume=player.volume_level or 0,
                     muted=bool(player.volume_muted),
-                    position=player.elapsed_time,
-                    position_updated=player.elapsed_time_last_updated,
+                    position=position,
+                    position_updated=position_updated,
                     duration=media.duration if media else None,
                     manufacturer=player.device_info.manufacturer,
                     identifiers=set(player.device_info.identifiers.values()),
