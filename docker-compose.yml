@@ -6,12 +6,13 @@ services:
     # SSDP multicast discovery (UDP 1900) and the OS-assigned renderer HTTP
     # ports require host networking.
     network_mode: host
+    # Values are read from .env (copy .env.example to .env) or the shell env.
     environment:
-      MA_URL: http://192.168.1.10:8095   # set your Music Assistant URL
-      MA_TOKEN: ""                       # long-lived token: MA > Settings > Profile
-      NAME_TEMPLATE: "{name} (MA)"
-      INCLUDE_PLAYERS: ""
-      EXCLUDE_PLAYERS: ""
-      MIMIC_SONOS: "true"
-      # HOST: "192.168.1.20"             # optional: advertise this interface IP
-      LOG_LEVEL: info
+      MA_URL: ${MA_URL:-}
+      MA_TOKEN: ${MA_TOKEN:-}
+      NAME_TEMPLATE: ${NAME_TEMPLATE:-}
+      INCLUDE_PLAYERS: ${INCLUDE_PLAYERS:-}
+      EXCLUDE_PLAYERS: ${EXCLUDE_PLAYERS:-}
+      MIMIC_SONOS: ${MIMIC_SONOS:-true}
+      HOST: ${HOST:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}

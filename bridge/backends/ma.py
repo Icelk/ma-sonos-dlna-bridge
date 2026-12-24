@@ -125,10 +125,12 @@ class MaBackend(Backend):
 
     async def play_url(self, sink_id: str, url: str, title: str | None) -> None:
         queue = await self._client.player_queues.get_active_queue(sink_id)
+        queue_id = queue.queue_id if queue else sink_id
+        _LOGGER.info("MA play_url on queue %s: %s", queue_id, title or url)
         # DLNA means "play this now"; replace the queue so playback stops when the
         # track ends and the DLNA app can send its next track.
         await self._client.player_queues.play_media(
-            queue.queue_id if queue else sink_id, url, option=QueueOption.REPLACE
+            queue_id, url, option=QueueOption.REPLACE
         )
 
     async def play(self, sink_id: str) -> None:

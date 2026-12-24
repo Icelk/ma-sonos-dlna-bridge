@@ -53,13 +53,18 @@ each renderer uses an OS-assigned TCP port advertised in its SSDP `LOCATION`.
 ### Without Docker
 
 ```sh
-uv sync --python 3.13
-MA_URL=http://192.168.1.10:8095 MA_TOKEN=... .venv/bin/python -m bridge
+cp .env.example .env    # fill in MA_URL and MA_TOKEN
+uv sync
+uv run -m bridge
 ```
 
-Requires Python 3.13+.
+`.env` is loaded automatically from the current directory or project root;
+existing environment variables take precedence. Requires Python 3.13+.
 
 ## Configuration
+
+Copy `.env.example` to `.env` for local runs (`uv run`); Docker Compose also
+reads the same `.env` for `${VAR}` substitution. Real environment variables win.
 
 | Env var | Default | Description |
 |---|---|---|
@@ -95,8 +100,8 @@ Run fake players (and optionally play cast URLs on your own machine via `mpv`/`f
 to test Sonos discovery/grouping with Symfonium:
 
 ```sh
-.venv/bin/python scripts/demo.py                 # fake 4 players
-DEMO_LOG_SOAP=1 .venv/bin/python scripts/demo.py # also log SOAP actions
+uv run python scripts/demo.py                 # fake 4 players
+DEMO_LOG_SOAP=1 uv run python scripts/demo.py # also log SOAP actions
 ```
 
 The demo starts with `Living Room` + `Kitchen` grouped, plus `Office` and `Receiver AUX-2`.

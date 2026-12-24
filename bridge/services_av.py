@@ -180,7 +180,7 @@ class AVTransportService(UpnpServerService):
     async def next(self, InstanceID: str) -> dict:
         bridge = bridge_of(self)
         _LOGGER.debug("%s: Next", bridge.name)
-        await bridge.call(bridge.backend.next_track)
+        await bridge.next_track()
         return {}
 
     @callable_action(
@@ -189,7 +189,7 @@ class AVTransportService(UpnpServerService):
     async def previous(self, InstanceID: str) -> dict:
         bridge = bridge_of(self)
         _LOGGER.debug("%s: Previous", bridge.name)
-        await bridge.call(bridge.backend.previous_track)
+        await bridge.previous_track()
         return {}
 
     @callable_action(
@@ -244,17 +244,18 @@ class AVTransportService(UpnpServerService):
         sink = bridge.sink()
         uri, metadata, duration = bridge.current()
         raw_position = sink.current_position() if sink and uri and not bridge.starting() else 0
-        _LOGGER.debug(
-            "%s: GetPositionInfo %.2fs (sink=%s raw=%s @ %s state=%s uri=%s starting=%s)",
-            bridge.name,
-            raw_position,
-            sink.position if sink else None,
-            sink.current_position() if sink else None,
-            sink.position_updated if sink else None,
-            sink.state if sink else None,
-            bool(uri),
-            bridge.starting(),
-        )
+        if abs(raw_position - bridge._last_pos_log) >= 5 or not uri:
+            bridge._last_pos_log = raw_position
+            _LOGGER.debug(
+                "%s: GetPositionInfo %.2fs (sink=%s @ %s state=%s uri=%s starting=%s)",
+                bridge.name,
+                raw_position,
+                sink.position if sink else None,
+                sink.position_updated if sink else None,
+                sink.state if sink else None,
+                bool(uri),
+                bridge.starting(),
+            )
         position = fmt_time(raw_position)
         return {
             "Track": 1 if uri else 0,

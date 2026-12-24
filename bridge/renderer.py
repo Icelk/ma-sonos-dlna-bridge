@@ -102,6 +102,7 @@ class RendererBridge:
         self._was_playing = False
         self._advancing = False
         self._advance_task: asyncio.Task[None] | None = None
+        self._last_pos_log = -100.0
         self.device: MediaRendererDevice | None = None
 
     # -- state helpers -------------------------------------------------
@@ -155,8 +156,10 @@ class RendererBridge:
                 and sink.state == "idle"
                 and self.next_uri
                 and not self._advancing
-                and self._session_content is not None
             ):
+                _LOGGER.info(
+                    "%s: track ended in MA; playing queued Symfonium next track", self.name
+                )
                 self._advancing = True
                 self._advance_task = asyncio.create_task(self._play_next())
 
@@ -374,6 +377,24 @@ class RendererBridge:
         self.next_uri = self.next_metadata = ""
         await self.call(self.backend.stop_playback)
         self.update()
+
+    async def next_track(self) -> None:
+        """Handle UPnP Next: prefer the Symfonium queued URI, never the MA queue."""
+        if self._session:
+            if self.next_uri:
+                _LOGGER.info("%s: Next -> queued Symfonium URI", self.name)
+                await self._play_next()
+            else:
+                _LOGGER.debug("%s: Next in Symfonium session without a queued URI", self.name)
+            return
+        await self.call(self.backend.next_track)
+
+    async def previous_track(self) -> None:
+        """Handle UPnP Previous: don't fall through to the MA queue in a session."""
+        if self._session:
+            _LOGGER.debug("%s: Previous in Symfonium session ignored", self.name)
+            return
+        await self.call(self.backend.previous_track)
 
     # -- UPnP event state ---------------------------------------------
     def _service(self, service_type: str) -> Any:
