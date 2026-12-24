@@ -62,7 +62,7 @@ from .upnp import (
     SONOS_DEVICE_TYPE,
     ZGT_TYPE,
     didl,
-    didl_title,
+    didl_track,
     fmt_time,
     free_port,
     last_change,
@@ -176,9 +176,9 @@ class RendererBridge:
             self._pre_content = sink.content_id if sink else None
             self._session_content = None
             self._started = time.monotonic()
-            title = didl_title(metadata)
-            _LOGGER.info("%s: playing next %s", self.name, title or uri)
-            await self.backend.play_url(self.sink_id, uri, title)
+            meta = didl_track(metadata)
+            _LOGGER.info("%s: playing next %s", self.name, meta.title or uri)
+            await self.backend.play_url(self.sink_id, uri, meta)
         except Exception as err:
             _LOGGER.warning("%s: next track failed: %s", self.name, err)
         finally:
@@ -353,15 +353,15 @@ class RendererBridge:
         """Handle UPnP Play."""
         sink = self.sink()
         if self.uri and not self._session:
-            title = didl_title(self.metadata)
-            _LOGGER.info("%s: playing %s", self.name, title or self.uri)
+            meta = didl_track(self.metadata)
+            _LOGGER.info("%s: playing %s", self.name, meta.title or self.uri)
             _LOGGER.debug("%s: URI %s", self.name, self.uri)
             self._session = True
             self._pre_content = sink.content_id if sink else None
             self._session_content = None
             self._started = time.monotonic()
             try:
-                await self.call(self.backend.play_url, self.uri, title)
+                await self.call(self.backend.play_url, self.uri, meta)
             except UpnpActionError:
                 self._session = False
                 raise

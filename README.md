@@ -14,6 +14,8 @@ WebSocket API (`music-assistant-client`) with a long-lived token.
 If you have DLNA players in Music Assistant, this might cause trouble since it creates
 DLNA players. I have not tried but simply disabling them should be enough.
 
+Disable autoplay since that works badly with our handling of next track.
+
 ## What it does
 
 - Creates one virtual device per Music Assistant player (including MA group players),
@@ -26,6 +28,8 @@ DLNA players. I have not tried but simply disabling them should be enough.
   - `AVTransport` `x-rincon:` / `x-rincon-queue:` and
     `BecomeCoordinatorOfStandaloneGroup` -> MA group/ungroup.
   - `AVTransport` playback -> MA `player_queues/play_media` (queue replaced).
+    DIDL-Lite title/artist/album/`albumArtURI` from Symfonium are forwarded as a
+    MA Track payload so the album cover shows in MA (MA fetches the artwork URL).
   - `RenderingControl` per-speaker volume/mute -> MA player volume/mute.
   - `GroupRenderingControl` group volume/mute -> MA `group_volume` commands.
   - `DeviceProperties` zone name/info.

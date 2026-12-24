@@ -13,6 +13,16 @@ MANUFACTURER = "MA DLNA Bridge"
 
 
 @dataclass
+class TrackMetadata:
+    """Metadata sent by a DLNA controller alongside a track URI."""
+
+    title: str | None = None
+    artist: str | None = None
+    album: str | None = None
+    image_url: str | None = None
+
+
+@dataclass
 class Sink:
     """A Music Assistant player as seen by the bridge."""
 
@@ -104,8 +114,8 @@ class Backend(ABC):
         """Return all current players, including our own looped-back renderers."""
 
     @abstractmethod
-    async def play_url(self, sink_id: str, url: str, title: str | None) -> None:
-        """Play a URL on the player."""
+    async def play_url(self, sink_id: str, url: str, meta: TrackMetadata | None = None) -> None:
+        """Play a URL on the player, optionally with controller-supplied metadata."""
 
     @abstractmethod
     async def play(self, sink_id: str) -> None:

@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from bridge.backends.base import Backend, Sink
+from bridge.backends.base import Backend, Sink, TrackMetadata
 from bridge.config import Settings
 from bridge.discovery import local_ip
 from bridge.manager import RendererManager
@@ -135,12 +135,14 @@ class DemoBackend(Backend):
     def all_players(self) -> list[Sink]:
         return list(self.sinks.values())
 
-    async def play_url(self, sink_id: str, url: str, title: str | None) -> None:
+    async def play_url(self, sink_id: str, url: str, meta: TrackMetadata | None = None) -> None:
+        title = meta.title if meta else None
         LOG.info("DEMO play_url %s: %s (%s)", sink_id, title, url)
         sink = self.sinks[sink_id]
         sink.state = "playing"
         sink.content_id = url
         sink.title = title or "Demo track"
+        sink.image_url = meta.image_url if meta else None
         sink.artist = "Demo artist"
         sink.album = "Demo album"
         sink.duration = 180

@@ -13,6 +13,8 @@ from xml.sax.saxutils import escape, unescape
 
 from async_upnp_client.const import ServiceInfo
 
+from .backends.base import TrackMetadata
+
 _LOGGER_NAME = "bridge"
 
 UDN_NAMESPACE = uuid.UUID("cd809ad3-21f9-438d-9d7e-6a27f9b3a3eb")
@@ -78,10 +80,36 @@ def parse_time(value: str) -> float:
     return total
 
 
+def _didl_text(metadata: str, tag: str) -> str | None:
+    """Return the first text of a DIDL tag, unescaped."""
+    match = re.search(rf"<{tag}[^>]*>(.*?)</{tag}>", metadata or "", re.S)
+    if not match:
+        return None
+    return unescape(match.group(1)).strip() or None
+
+
+def didl_track(metadata: str) -> TrackMetadata:
+    """Return title/artist/album/cover from DIDL-Lite metadata (tolerant)."""
+    art_urls = [
+        unescape(match).strip()
+        for match in re.findall(
+            r"<upnp:albumArtURI[^>]*>(.*?)</upnp:albumArtURI>", metadata or "", re.S
+        )
+    ]
+    image_url = next((url for url in art_urls if url.startswith(("http://", "https://"))), None)
+    if image_url is None and art_urls:
+        image_url = art_urls[0] or None
+    return TrackMetadata(
+        title=_didl_text(metadata, "dc:title"),
+        artist=_didl_text(metadata, "upnp:artist") or _didl_text(metadata, "dc:creator"),
+        album=_didl_text(metadata, "upnp:album"),
+        image_url=image_url,
+    )
+
+
 def didl_title(metadata: str) -> str | None:
-    """Return dc:title from DIDL-Lite metadata (tolerant of incomplete DIDL)."""
-    match = re.search(r"<dc:title[^>]*>(.*?)</dc:title>", metadata or "", re.S)
-    return unescape(match.group(1)).strip() or None if match else None
+    """Return dc:title from DIDL-Lite metadata."""
+    return didl_track(metadata).title
 
 
 def free_port(host: str) -> int:

@@ -12,7 +12,7 @@ import logging
 from music_assistant_client import MusicAssistantClient
 from music_assistant_models.enums import EventType, PlayerType, QueueOption
 
-from .base import Backend, Sink
+from .base import Backend, Sink, TrackMetadata
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -123,14 +123,67 @@ class MaBackend(Backend):
             )
         return sinks
 
-    async def play_url(self, sink_id: str, url: str, title: str | None) -> None:
+    @staticmethod
+    def _track_payload(url: str, meta: TrackMetadata) -> dict:
+        """Build a MA Track payload so the controller's title/cover reach MA."""
+        payload: dict = {
+            "item_id": url,
+            "provider": "builtin",
+            "name": meta.title or url,
+            "version": "",
+            "uri": f"builtin://track/{url}",
+            "is_playable": True,
+            "media_type": "track",
+            "provider_mappings": [
+                {
+                    "item_id": url,
+                    "provider_domain": "builtin",
+                    "provider_instance": "builtin",
+                    "available": True,
+                }
+            ],
+        }
+        metadata: dict = {}
+        if meta.image_url:
+            metadata["images"] = [
+                {
+                    "type": "thumb",
+                    "path": meta.image_url,
+                    "provider": "builtin",
+                    "remotely_accessible": True,
+                }
+            ]
+        if metadata:
+            payload["metadata"] = metadata
+        if meta.artist:
+            payload["artists"] = [
+                {
+                    "item_id": f"artist:{meta.artist}",
+                    "provider": "builtin",
+                    "name": meta.artist,
+                    "media_type": "artist",
+                }
+            ]
+        if meta.album:
+            payload["album"] = {
+                "item_id": f"album:{meta.album}",
+                "provider": "builtin",
+                "name": meta.album,
+                "media_type": "album",
+            }
+        return payload
+
+    async def play_url(self, sink_id: str, url: str, meta: TrackMetadata | None = None) -> None:
         queue = await self._client.player_queues.get_active_queue(sink_id)
         queue_id = queue.queue_id if queue else sink_id
-        _LOGGER.info("MA play_url on queue %s: %s", queue_id, title or url)
+        _LOGGER.info("MA play_url on queue %s: %s", queue_id, meta.title if meta else url)
+        media: str | dict = url
+        if meta and (meta.title or meta.artist or meta.album or meta.image_url):
+            media = self._track_payload(url, meta)
         # DLNA means "play this now"; replace the queue so playback stops when the
         # track ends and the DLNA app can send its next track.
         await self._client.player_queues.play_media(
-            queue_id, url, option=QueueOption.REPLACE
+            queue_id, media, option=QueueOption.REPLACE
         )
 
     async def play(self, sink_id: str) -> None:
