@@ -20,6 +20,7 @@ class TrackMetadata:
     artist: str | None = None
     album: str | None = None
     image_url: str | None = None
+    duration: float | None = None
 
 
 @dataclass
@@ -43,6 +44,7 @@ class Sink:
     artist: str | None = None
     album: str | None = None
     image_url: str | None = None
+    duration: float | None = None
     # Provider / grouping state from MA
     provider: str = ""
     type: str = "player"  # player | multi_channel | group | ...

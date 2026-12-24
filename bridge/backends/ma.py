@@ -134,6 +134,7 @@ class MaBackend(Backend):
             "uri": f"builtin://track/{url}",
             "is_playable": True,
             "media_type": "track",
+            "duration": meta.duration or 0,
             "provider_mappings": [
                 {
                     "item_id": url,
@@ -178,13 +179,25 @@ class MaBackend(Backend):
         queue_id = queue.queue_id if queue else sink_id
         _LOGGER.info("MA play_url on queue %s: %s", queue_id, meta.title if meta else url)
         media: str | dict = url
-        if meta and (meta.title or meta.artist or meta.album or meta.image_url):
+        if meta and (meta.title or meta.artist or meta.album or meta.image_url or meta.duration):
             media = self._track_payload(url, meta)
         # DLNA means "play this now"; replace the queue so playback stops when the
         # track ends and the DLNA app can send its next track.
-        await self._client.player_queues.play_media(
-            queue_id, media, option=QueueOption.REPLACE
-        )
+        try:
+            await self._client.player_queues.play_media(
+                queue_id, media, option=QueueOption.REPLACE
+            )
+        except Exception as err:
+            if media is url:
+                raise
+            _LOGGER.warning(
+                "MA rejected the metadata track payload for %s (%s); retrying as plain URL",
+                meta.title if meta else url,
+                err,
+            )
+            await self._client.player_queues.play_media(
+                queue_id, url, option=QueueOption.REPLACE
+            )
 
     async def play(self, sink_id: str) -> None:
         await self._client.players.play(sink_id)

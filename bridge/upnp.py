@@ -99,11 +99,19 @@ def didl_track(metadata: str) -> TrackMetadata:
     image_url = next((url for url in art_urls if url.startswith(("http://", "https://"))), None)
     if image_url is None and art_urls:
         image_url = art_urls[0] or None
+    duration: float | None = None
+    res_match = re.search(r"<res\b[^>]*\bduration=\"([^\"]+)\"", metadata or "", re.S)
+    if res_match:
+        try:
+            duration = parse_time(unescape(res_match.group(1)))
+        except ValueError:
+            duration = None
     return TrackMetadata(
         title=_didl_text(metadata, "dc:title"),
         artist=_didl_text(metadata, "upnp:artist") or _didl_text(metadata, "dc:creator"),
         album=_didl_text(metadata, "upnp:album"),
         image_url=image_url,
+        duration=duration,
     )
 
 
